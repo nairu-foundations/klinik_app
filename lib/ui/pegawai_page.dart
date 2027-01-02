@@ -57,10 +57,10 @@ class PegawaiPage extends StatefulWidget {
 class _PegawaiPageState extends State<PegawaiPage> {
   static const _brand = Color(0xFF42A99D);
   static const _brandDark = Color(0xFF237A70);
-  static const _surface = Color(0xFFF6F9F9);
-  static const _border = Color(0xFFDDE7E6);
-  static const _textDark = Color(0xFF243836);
-  static const _textMuted = Color(0xFF5A716E);
+  static const _surface = Color(0xFFF7FCFB);
+  static const _border = Color(0xFFDDEEEB);
+  static const _textDark = Color(0xFF1F3633);
+  static const _textMuted = Color(0xFF5D7673);
   static const _activeBg = Color(0xFFDDF3F0);
   static const _danger = Color(0xFFC62828);
   static const _dangerBg = Color(0xFFFFEBEE);
@@ -143,15 +143,18 @@ class _PegawaiPageState extends State<PegawaiPage> {
       );
   }
 
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() => _searchQuery = '');
+  }
+
   String _getInitials(String nama) {
     final beforeComma = nama.split(',').first.trim();
     final cleaned = beforeComma
         .replaceFirst(RegExp(r'^(drg?|prof)\.\s*', caseSensitive: false), '')
         .trim();
-    final parts = cleaned
-        .split(RegExp(r'\s+'))
-        .where((e) => e.isNotEmpty)
-        .toList();
+    final parts =
+        cleaned.split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
     if (parts.isEmpty) return 'PG';
     if (parts.length == 1) {
       return parts.first
@@ -270,9 +273,11 @@ class _PegawaiPageState extends State<PegawaiPage> {
   @override
   Widget build(BuildContext context) {
     final filtered = _filteredPegawai;
+    final isFiltering = _searchQuery.trim().isNotEmpty;
 
     return Scaffold(
       backgroundColor: _surface,
+      drawer: const Sidebar(activeMenu: 'pegawai'),
       appBar: AppBar(
         titleSpacing: 4,
         title: const Text(
@@ -287,121 +292,75 @@ class _PegawaiPageState extends State<PegawaiPage> {
           IconButton(
             onPressed: _isLoading ? null : () => _loadData(),
             tooltip: 'Muat ulang',
-            visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.refresh_rounded, color: Colors.white),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: 10),
-            child: Tooltip(
-              message: 'Tambah Pegawai',
-              child: Material(
-                color: const Color(0x2EFFFFFF),
-                borderRadius: BorderRadius.circular(10),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: () => _openForm(),
-                  child: const SizedBox(
-                    width: 34,
-                    height: 34,
-                    child: Icon(Icons.add_rounded, color: Colors.white, size: 22),
-                  ),
-                ),
-              ),
-            ),
           ),
         ],
       ),
-      drawer: const Sidebar(activeMenu: 'pegawai'),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openForm(),
+        backgroundColor: _brandDark,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.person_add_alt_1_rounded),
+        label: const Text(
+          'Tambah Pegawai',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
           child: RefreshIndicator(
             color: _brandDark,
+            backgroundColor: Colors.white,
             onRefresh: () => _loadData(silent: true),
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
-                SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildSummaryBanner(filtered.length),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                        child: _buildSearchField(),
-                      ),
-                      if (!_isLoading && _errorMessage == null)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-                          child: Row(
-                            children: [
-                              Text(
-                                'Menampilkan ${filtered.length} pegawai',
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: _textMuted,
-                                ),
-                              ),
-                              const Spacer(),
-                              if (_searchQuery.trim().isNotEmpty)
-                                InkWell(
-                                  onTap: () {
-                                    _searchController.clear();
-                                    setState(() => _searchQuery = '');
-                                  },
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: const Padding(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    child: Text(
-                                      'Reset',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: _brandDark,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                            ],
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildBannerCard(filtered.length),
+                        const SizedBox(height: 14),
+                        _buildSearchField(),
+                        const SizedBox(height: 16),
+                        if (!_isLoading && _errorMessage == null)
+                          _buildListHeader(
+                            total: _pegawaiList.length,
+                            shown: filtered.length,
+                            isFiltering: isFiltering,
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 if (_isLoading)
-                  const SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: CircularProgressIndicator(color: _brandDark),
-                      ),
-                    ),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                    sliver: SliverToBoxAdapter(child: _buildLoadingState()),
                   )
                 else if (_errorMessage != null)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: _buildErrorState(),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                    sliver: SliverToBoxAdapter(child: _buildErrorState()),
                   )
                 else if (filtered.isEmpty)
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: _buildEmptyState(),
-                    )
-                  else
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                      sliver: SliverList.separated(
-                        itemCount: filtered.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
-                        itemBuilder: (_, index) =>
-                            _buildPegawaiCard(filtered[index]),
-                      ),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                    sliver: SliverToBoxAdapter(child: _buildEmptyState()),
+                  )
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                    sliver: SliverList.separated(
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      itemBuilder: (_, index) =>
+                          _buildPegawaiCard(filtered[index]),
                     ),
+                  ),
               ],
             ),
           ),
@@ -410,33 +369,108 @@ class _PegawaiPageState extends State<PegawaiPage> {
     );
   }
 
-  Widget _buildSummaryBanner(int filteredCount) {
+  Widget _buildBannerCard(int filteredCount) {
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [_brand, _brandDark],
-        ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x14237A70),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
-      child: Row(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: _buildStatCard(
-              title: 'Total Pegawai',
-              value: _isLoading ? '-' : '${_pegawaiList.length}',
-              icon: Icons.badge_rounded,
+          AspectRatio(
+            aspectRatio: 16 / 9,
+            child: Image.asset(
+              'assets/images/banner_pegawai.jpg',
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return Container(
+                  color: _activeBg,
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.groups_rounded,
+                    size: 56,
+                    color: _brandDark,
+                  ),
+                );
+              },
             ),
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _buildStatCard(
-              title: 'Ditampilkan',
-              value: _isLoading ? '-' : '$filteredCount',
-              icon: Icons.groups_rounded,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF3E0),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.badge_rounded,
+                        color: Color(0xFFEF6C00),
+                        size: 21,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Tim & Staf Klinik',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: _textDark,
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Kelola data dokter, perawat, dan staf administrasi.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: _textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildStatCard(
+                        title: 'Total Pegawai',
+                        value: _isLoading ? '-' : '${_pegawaiList.length}',
+                        icon: Icons.badge_outlined,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _buildStatCard(
+                        title: 'Ditampilkan',
+                        value: _isLoading ? '-' : '$filteredCount',
+                        icon: Icons.groups_rounded,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         ],
@@ -450,16 +484,24 @@ class _PegawaiPageState extends State<PegawaiPage> {
     required IconData icon,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
-        color: const Color(0x2EFFFFFF),
+        color: _surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0x38FFFFFF)),
+        border: Border.all(color: _border),
       ),
       child: Row(
         children: [
-          Icon(icon, color: Colors.white, size: 18),
-          const SizedBox(width: 8),
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: _activeBg,
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(icon, color: _brandDark, size: 17),
+          ),
+          const SizedBox(width: 9),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -468,9 +510,9 @@ class _PegawaiPageState extends State<PegawaiPage> {
                 Text(
                   value,
                   style: const TextStyle(
-                    fontSize: 18,
+                    fontSize: 17,
                     fontWeight: FontWeight.w800,
-                    color: Colors.white,
+                    color: _textDark,
                     height: 1.1,
                   ),
                 ),
@@ -480,8 +522,8 @@ class _PegawaiPageState extends State<PegawaiPage> {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 10.5,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xE8FFFFFF),
+                    fontWeight: FontWeight.w600,
+                    color: _textMuted,
                   ),
                 ),
               ],
@@ -499,46 +541,86 @@ class _PegawaiPageState extends State<PegawaiPage> {
       textInputAction: TextInputAction.search,
       style: const TextStyle(fontSize: 13.5, color: _textDark),
       decoration: InputDecoration(
-        hintText: 'Cari nama, NIP, email...',
+        hintText: 'Cari nama, NIP, email, atau nomor telepon...',
         hintStyle: const TextStyle(color: _textMuted, fontSize: 13.5),
-        isDense: true,
         prefixIcon: const Icon(
           Icons.search_rounded,
           color: _brandDark,
-          size: 20,
-        ),
-        prefixIconConstraints: const BoxConstraints(
-          minWidth: 40,
-          minHeight: 38,
+          size: 21,
         ),
         suffixIcon: _searchQuery.isEmpty
             ? null
             : IconButton(
-          onPressed: () {
-            _searchController.clear();
-            setState(() => _searchQuery = '');
-          },
-          tooltip: 'Hapus pencarian',
-          icon: const Icon(
-            Icons.close_rounded,
-            color: _textMuted,
-            size: 18,
-          ),
-        ),
+                onPressed: _clearSearch,
+                tooltip: 'Hapus pencarian',
+                icon: const Icon(
+                  Icons.close_rounded,
+                  color: _textMuted,
+                  size: 18,
+                ),
+              ),
         filled: true,
         fillColor: Colors.white,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 10,
+          horizontal: 14,
+          vertical: 12,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: _border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: _brand, width: 1.5),
         ),
+      ),
+    );
+  }
+
+  Widget _buildListHeader({
+    required int total,
+    required int shown,
+    required bool isFiltering,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          const Text(
+            'Daftar Pegawai',
+            style: TextStyle(
+              fontSize: 15.5,
+              fontWeight: FontWeight.w700,
+              color: _textDark,
+            ),
+          ),
+          const Spacer(),
+          if (isFiltering)
+            InkWell(
+              onTap: _clearSearch,
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                child: Text(
+                  'Reset ($shown/$total)',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: _brandDark,
+                  ),
+                ),
+              ),
+            )
+          else
+            Text(
+              'Total $total data',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: _textMuted,
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -566,16 +648,22 @@ class _PegawaiPageState extends State<PegawaiPage> {
           borderRadius: BorderRadius.circular(16),
           onTap: isBusy ? null : () => _openDetail(item),
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(13),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    CircleAvatar(
-                      radius: 21,
-                      backgroundColor: _activeBg,
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: _activeBg,
+                        borderRadius: BorderRadius.circular(13),
+                        border: Border.all(color: const Color(0xFFBCE3DC)),
+                      ),
+                      alignment: Alignment.center,
                       child: Text(
                         _getInitials(item.nama),
                         style: const TextStyle(
@@ -585,7 +673,7 @@ class _PegawaiPageState extends State<PegawaiPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 11),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -598,25 +686,38 @@ class _PegawaiPageState extends State<PegawaiPage> {
                               color: _textDark,
                             ),
                           ),
-                          const SizedBox(height: 3),
+                          const SizedBox(height: 4),
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
-                              vertical: 2,
+                              vertical: 2.5,
                             ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFEBF6F4),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: Text(
-                              'NIP: ${item.nip}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                                color: _brandDark,
-                              ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.badge_outlined,
+                                  size: 12,
+                                  color: _brandDark,
+                                ),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    'NIP: ${item.nip}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: _brandDark,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -701,21 +802,24 @@ class _PegawaiPageState extends State<PegawaiPage> {
                       ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 11),
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
                   children: [
                     _buildInfoPill(
                       icon: Icons.email_outlined,
+                      iconColor: const Color(0xFF1E88E5),
                       text: item.email,
                     ),
                     _buildInfoPill(
                       icon: Icons.phone_outlined,
+                      iconColor: const Color(0xFF2E7D32),
                       text: item.nomorTelepon,
                     ),
                     _buildInfoPill(
                       icon: Icons.cake_outlined,
+                      iconColor: _brandDark,
                       text: _formatDateDisplay(item.tanggalLahir),
                     ),
                   ],
@@ -728,9 +832,13 @@ class _PegawaiPageState extends State<PegawaiPage> {
     );
   }
 
-  Widget _buildInfoPill({required IconData icon, required String text}) {
+  Widget _buildInfoPill({
+    required IconData icon,
+    required Color iconColor,
+    required String text,
+  }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 8.5, vertical: 5),
       decoration: BoxDecoration(
         color: _surface,
         borderRadius: BorderRadius.circular(9),
@@ -739,8 +847,8 @@ class _PegawaiPageState extends State<PegawaiPage> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: _brandDark),
-          const SizedBox(width: 4),
+          Icon(icon, size: 13.5, color: iconColor),
+          const SizedBox(width: 4.5),
           Flexible(
             child: Text(
               text,
@@ -758,114 +866,176 @@ class _PegawaiPageState extends State<PegawaiPage> {
     );
   }
 
+  Widget _buildLoadingState() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 38, horizontal: 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _border),
+      ),
+      child: const Column(
+        children: [
+          SizedBox(
+            width: 28,
+            height: 28,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.8,
+              color: _brand,
+            ),
+          ),
+          SizedBox(height: 14),
+          Text(
+            'Memuat data pegawai...',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: _textMuted,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildErrorState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const CircleAvatar(
-              radius: 32,
-              backgroundColor: _dangerBg,
-              child: Icon(
-                Icons.cloud_off_rounded,
-                size: 30,
-                color: _danger,
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFF3C68F)),
+      ),
+      child: Column(
+        children: [
+          const CircleAvatar(
+            radius: 26,
+            backgroundColor: _dangerBg,
+            child: Icon(
+              Icons.cloud_off_rounded,
+              size: 26,
+              color: _danger,
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Gagal Memuat Data Pegawai',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: _textDark,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            _errorMessage ?? 'Periksa koneksi internet dan konfigurasi API.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 12,
+              color: _textMuted,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 14),
+          FilledButton.icon(
+            onPressed: () => _loadData(),
+            style: FilledButton.styleFrom(
+              backgroundColor: _brandDark,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
               ),
             ),
-            const SizedBox(height: 12),
-            const Text(
-              'Gagal memuat data pegawai',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 15.5,
-                fontWeight: FontWeight.w700,
-                color: _textDark,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              _errorMessage ?? 'Periksa koneksi internet dan konfigurasi API.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12.5, color: _textMuted),
-            ),
-            const SizedBox(height: 14),
-            FilledButton.icon(
-              onPressed: () => _loadData(),
-              style: FilledButton.styleFrom(
-                backgroundColor: _brandDark,
-                foregroundColor: Colors.white,
-              ),
-              icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('Coba Lagi'),
-            ),
-          ],
-        ),
+            icon: const Icon(Icons.refresh_rounded, size: 18),
+            label: const Text('Coba Lagi'),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildEmptyState() {
     final hasSearch = _searchQuery.trim().isNotEmpty;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const CircleAvatar(
-              radius: 32,
-              backgroundColor: _activeBg,
-              child: Icon(
-                Icons.badge_outlined,
-                size: 30,
-                color: _brandDark,
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _border),
+      ),
+      child: Column(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Image.asset(
+              'assets/images/empty_state_klinik.jpg',
+              width: 165,
+              height: 165,
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) {
+                return Container(
+                  width: 110,
+                  height: 110,
+                  decoration: BoxDecoration(
+                    color: _activeBg,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Icon(
+                    Icons.badge_outlined,
+                    size: 48,
+                    color: _brandDark,
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            hasSearch ? 'Pegawai Tidak Ditemukan' : 'Belum Ada Data Pegawai',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 15.5,
+              fontWeight: FontWeight.w700,
+              color: _textDark,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            hasSearch
+                ? 'Tidak ada data pegawai yang cocok dengan "$_searchQuery".'
+                : 'Tambahkan data dokter, perawat, atau staf klinik baru.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 12.5,
+              color: _textMuted,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: hasSearch ? _clearSearch : () => _openForm(),
+            style: FilledButton.styleFrom(
+              backgroundColor: _brandDark,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
               ),
             ),
-            const SizedBox(height: 12),
-            Text(
-              hasSearch ? 'Pegawai tidak ditemukan' : 'Belum ada data pegawai',
-              style: const TextStyle(
-                fontSize: 15.5,
-                fontWeight: FontWeight.w700,
-                color: _textDark,
-              ),
+            icon: Icon(
+              hasSearch ? Icons.filter_alt_off_rounded : Icons.add_rounded,
+              size: 18,
             ),
-            const SizedBox(height: 6),
-            Text(
-              hasSearch
-                  ? 'Coba ubah kata kunci pencarian.'
-                  : 'Tambahkan data pegawai klinik baru.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12.5, color: _textMuted),
+            label: Text(
+              hasSearch ? 'Reset Pencarian' : 'Tambah Pegawai',
+              style: const TextStyle(fontWeight: FontWeight.w700),
             ),
-            const SizedBox(height: 14),
-            if (hasSearch)
-              OutlinedButton.icon(
-                onPressed: () {
-                  _searchController.clear();
-                  setState(() => _searchQuery = '');
-                },
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: _brandDark,
-                  side: const BorderSide(color: _brand),
-                ),
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Reset Pencarian'),
-              )
-            else
-              FilledButton.icon(
-                onPressed: () => _openForm(),
-                style: FilledButton.styleFrom(
-                  backgroundColor: _brandDark,
-                  foregroundColor: Colors.white,
-                ),
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Tambah Pegawai'),
-              ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -886,10 +1056,10 @@ class _PegawaiDetailSheet extends StatefulWidget {
 
 class _PegawaiDetailSheetState extends State<_PegawaiDetailSheet> {
   static const _brandDark = Color(0xFF237A70);
-  static const _surface = Color(0xFFF6F9F9);
-  static const _border = Color(0xFFDDE7E6);
-  static const _textDark = Color(0xFF243836);
-  static const _textMuted = Color(0xFF5A716E);
+  static const _surface = Color(0xFFF7FCFB);
+  static const _border = Color(0xFFDDEEEB);
+  static const _textDark = Color(0xFF1F3633);
+  static const _textMuted = Color(0xFF5D7673);
   static const _activeBg = Color(0xFFDDF3F0);
   static const _danger = Color(0xFFC62828);
 
@@ -928,9 +1098,15 @@ class _PegawaiDetailSheetState extends State<_PegawaiDetailSheet> {
               const SizedBox(height: 14),
               Row(
                 children: [
-                  CircleAvatar(
-                    radius: 24,
-                    backgroundColor: _activeBg,
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: _activeBg,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFBCE3DC)),
+                    ),
+                    alignment: Alignment.center,
                     child: Text(
                       widget.initials,
                       style: const TextStyle(
@@ -954,9 +1130,9 @@ class _PegawaiDetailSheetState extends State<_PegawaiDetailSheet> {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        Text(
+                        const Text(
                           'Detail Pegawai',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: _textMuted,
                           ),
@@ -1137,9 +1313,10 @@ class _PegawaiFormSheet extends StatefulWidget {
 class _PegawaiFormSheetState extends State<_PegawaiFormSheet> {
   static const _brand = Color(0xFF42A99D);
   static const _brandDark = Color(0xFF237A70);
-  static const _border = Color(0xFFDDE7E6);
-  static const _textDark = Color(0xFF243836);
-  static const _textMuted = Color(0xFF5A716E);
+  static const _border = Color(0xFFDDEEEB);
+  static const _activeBg = Color(0xFFDDF3F0);
+  static const _textDark = Color(0xFF1F3633);
+  static const _textMuted = Color(0xFF5D7673);
   static const _danger = Color(0xFFC62828);
   static const _dangerBg = Color(0xFFFFEBEE);
 
@@ -1234,17 +1411,17 @@ class _PegawaiFormSheetState extends State<_PegawaiFormSheet> {
   }
 
   InputDecoration _inputDecoration(
-      String label,
-      IconData icon, {
-        Widget? suffixIcon,
-      }) {
+    String label,
+    IconData icon, {
+    Widget? suffixIcon,
+  }) {
     return InputDecoration(
       labelText: label,
       prefixIcon: Icon(icon, color: _brandDark, size: 20),
       suffixIcon: suffixIcon,
       isDense: true,
       filled: true,
-      fillColor: const Color(0xFFF6F9F9),
+      fillColor: const Color(0xFFF7FCFB),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: _border),
@@ -1305,6 +1482,22 @@ class _PegawaiFormSheetState extends State<_PegawaiFormSheet> {
                     const SizedBox(height: 14),
                     Row(
                       children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: _activeBg,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            isEdit
+                                ? Icons.edit_rounded
+                                : Icons.person_add_alt_1_rounded,
+                            color: _brandDark,
+                            size: 19,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             isEdit ? 'Edit Pegawai' : 'Tambah Pegawai',
@@ -1317,7 +1510,7 @@ class _PegawaiFormSheetState extends State<_PegawaiFormSheet> {
                         ),
                         IconButton(
                           onPressed:
-                          _isSaving ? null : () => Navigator.pop(context),
+                              _isSaving ? null : () => Navigator.pop(context),
                           icon: const Icon(
                             Icons.close_rounded,
                             color: _textMuted,
@@ -1352,9 +1545,9 @@ class _PegawaiFormSheetState extends State<_PegawaiFormSheet> {
                       enabled: !_isSaving,
                       decoration: _inputDecoration('NIP', Icons.badge_rounded),
                       validator: (value) =>
-                      (value == null || value.trim().isEmpty)
-                          ? 'NIP wajib diisi.'
-                          : null,
+                          (value == null || value.trim().isEmpty)
+                              ? 'NIP wajib diisi.'
+                              : null,
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
@@ -1366,9 +1559,9 @@ class _PegawaiFormSheetState extends State<_PegawaiFormSheet> {
                       ),
                       textCapitalization: TextCapitalization.words,
                       validator: (value) =>
-                      (value == null || value.trim().isEmpty)
-                          ? 'Nama wajib diisi.'
-                          : null,
+                          (value == null || value.trim().isEmpty)
+                              ? 'Nama wajib diisi.'
+                              : null,
                     ),
                     const SizedBox(height: 12),
                     InkWell(
@@ -1456,7 +1649,7 @@ class _PegawaiFormSheetState extends State<_PegawaiFormSheet> {
                               ? 'Tampilkan password'
                               : 'Sembunyikan password',
                           onPressed: () => setState(
-                                () => _obscurePassword = !_obscurePassword,
+                            () => _obscurePassword = !_obscurePassword,
                           ),
                           icon: Icon(
                             _obscurePassword
@@ -1468,9 +1661,9 @@ class _PegawaiFormSheetState extends State<_PegawaiFormSheet> {
                         ),
                       ),
                       validator: (value) =>
-                      (value == null || value.trim().isEmpty)
-                          ? 'Password wajib diisi.'
-                          : null,
+                          (value == null || value.trim().isEmpty)
+                              ? 'Password wajib diisi.'
+                              : null,
                     ),
                     const SizedBox(height: 18),
                     FilledButton.icon(
@@ -1485,13 +1678,13 @@ class _PegawaiFormSheetState extends State<_PegawaiFormSheet> {
                       ),
                       icon: _isSaving
                           ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
                           : const Icon(Icons.save_rounded),
                       label: Text(
                         _isSaving

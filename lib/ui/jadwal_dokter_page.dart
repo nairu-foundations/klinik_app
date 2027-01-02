@@ -14,15 +14,17 @@ class JadwalDokterPage extends StatefulWidget {
 class _JadwalDokterPageState extends State<JadwalDokterPage> {
   static const _brand = Color(0xFF42A99D);
   static const _brandDark = Color(0xFF237A70);
-  static const _surface = Color(0xFFF6F9F9);
-  static const _border = Color(0xFFDDE7E6);
-  static const _textDark = Color(0xFF243836);
-  static const _textMuted = Color(0xFF5A716E);
+  static const _surface = Color(0xFFF7FCFB);
+  static const _border = Color(0xFFDDEEEB);
+  static const _textDark = Color(0xFF1F3633);
+  static const _textMuted = Color(0xFF5D7673);
   static const _activeBg = Color(0xFFDDF3F0);
   static const _danger = Color(0xFFC62828);
   static const _dangerBg = Color(0xFFFFEBEE);
   static const _warning = Color(0xFFEF6C00);
   static const _warningBg = Color(0xFFFFF3E0);
+  static const _success = Color(0xFF2E7D32);
+  static const _successBg = Color(0xFFE8F5E9);
 
   static const _daftarPoli = <String>[
     'Poli Umum',
@@ -117,8 +119,8 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
 
   bool get _hasActiveFilter =>
       _searchQuery.trim().isNotEmpty ||
-          _selectedHari != 'Semua' ||
-          _selectedPoli != 'Semua';
+      _selectedHari != 'Semua' ||
+      _selectedPoli != 'Semua';
 
   int get _totalAktif => _jadwalList.where((e) => e.aktif).length;
   int get _totalCuti => _jadwalList.where((e) => !e.aktif).length;
@@ -198,7 +200,7 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
             final updated = await _service.ubah(item, existing.id);
             if (mounted) {
               final index =
-              _jadwalList.indexWhere((e) => e.id == existing.id);
+                  _jadwalList.indexWhere((e) => e.id == existing.id);
               if (index != -1) {
                 setState(() => _jadwalList[index] = updated);
               }
@@ -266,10 +268,8 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
     final cleaned = beforeComma
         .replaceFirst(RegExp(r'^(drg?|prof)\.\s*', caseSensitive: false), '')
         .trim();
-    final parts = cleaned
-        .split(RegExp(r'\s+'))
-        .where((e) => e.isNotEmpty)
-        .toList();
+    final parts =
+        cleaned.split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
     if (parts.isEmpty) return 'DR';
     if (parts.length == 1) {
       return parts.first
@@ -285,6 +285,7 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
 
     return Scaffold(
       backgroundColor: _surface,
+      drawer: const Sidebar(activeMenu: 'jadwal_dokter'),
       appBar: AppBar(
         titleSpacing: 4,
         title: const Text(
@@ -299,36 +300,26 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
           IconButton(
             onPressed: _isLoading ? null : () => _loadData(),
             tooltip: 'Muat ulang',
-            visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.refresh_rounded, color: Colors.white),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: 10),
-            child: Tooltip(
-              message: 'Tambah Jadwal',
-              child: Material(
-                color: const Color(0x2EFFFFFF),
-                borderRadius: BorderRadius.circular(10),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: () => _openForm(),
-                  child: const SizedBox(
-                    width: 34,
-                    height: 34,
-                    child: Icon(Icons.add_rounded, color: Colors.white, size: 22),
-                  ),
-                ),
-              ),
-            ),
           ),
         ],
       ),
-      drawer: const Sidebar(activeMenu: 'jadwal_dokter'),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openForm(),
+        backgroundColor: _brandDark,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text(
+          'Tambah Jadwal',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
           child: RefreshIndicator(
             color: _brandDark,
+            backgroundColor: Colors.white,
             onRefresh: () => _loadData(silent: true),
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -337,12 +328,18 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildSummaryBanner(),
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                        child: _buildSearchField(),
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildBannerCard(),
+                            const SizedBox(height: 14),
+                            _buildSearchField(),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 14),
                       _buildFilterSection(
                         label: 'Hari Praktik',
                         items: const ['Semua', ..._daftarHari],
@@ -350,7 +347,7 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
                         onSelected: (value) =>
                             setState(() => _selectedHari = value),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 10),
                       _buildFilterSection(
                         label: 'Poli',
                         items: const ['Semua', ..._daftarPoli],
@@ -360,73 +357,42 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
                       ),
                       if (!_isLoading && _errorMessage == null)
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-                          child: Row(
-                            children: [
-                              Text(
-                                'Menampilkan ${filtered.length} jadwal',
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: _textMuted,
-                                ),
-                              ),
-                              const Spacer(),
-                              if (_hasActiveFilter)
-                                InkWell(
-                                  onTap: _resetFilters,
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: const Padding(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    child: Text(
-                                      'Reset',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: _brandDark,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                            ],
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+                          child: _buildListHeader(
+                            total: _jadwalList.length,
+                            shown: filtered.length,
                           ),
-                        ),
+                        )
+                      else
+                        const SizedBox(height: 12),
                     ],
                   ),
                 ),
                 if (_isLoading)
-                  const SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: CircularProgressIndicator(color: _brandDark),
-                      ),
-                    ),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                    sliver: SliverToBoxAdapter(child: _buildLoadingState()),
                   )
                 else if (_errorMessage != null)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: _buildErrorState(),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                    sliver: SliverToBoxAdapter(child: _buildErrorState()),
                   )
                 else if (filtered.isEmpty)
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: _buildEmptyState(),
-                    )
-                  else
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                      sliver: SliverList.separated(
-                        itemCount: filtered.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
-                        itemBuilder: (_, index) =>
-                            _buildDoctorCard(filtered[index]),
-                      ),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                    sliver: SliverToBoxAdapter(child: _buildEmptyState()),
+                  )
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                    sliver: SliverList.separated(
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      itemBuilder: (_, index) =>
+                          _buildDoctorCard(filtered[index]),
                     ),
+                  ),
               ],
             ),
           ),
@@ -435,41 +401,122 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
     );
   }
 
-  Widget _buildSummaryBanner() {
+  Widget _buildBannerCard() {
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [_brand, _brandDark],
-        ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x14237A70),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
-      child: Row(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: _buildStatCard(
-              title: 'Total Jadwal',
-              value: _isLoading ? '-' : '${_jadwalList.length}',
-              icon: Icons.calendar_today_rounded,
+          AspectRatio(
+            aspectRatio: 16 / 9,
+            child: Image.asset(
+              'assets/images/banner_jadwal_dokter.jpg',
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return Container(
+                  color: _activeBg,
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.schedule_rounded,
+                    size: 56,
+                    color: _brandDark,
+                  ),
+                );
+              },
             ),
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _buildStatCard(
-              title: 'Aktif',
-              value: _isLoading ? '-' : '$_totalAktif',
-              icon: Icons.check_circle_outline_rounded,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _buildStatCard(
-              title: 'Cuti',
-              value: _isLoading ? '-' : '$_totalCuti',
-              icon: Icons.event_busy_rounded,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: _activeBg,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.schedule_rounded,
+                        color: _brandDark,
+                        size: 21,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Jadwal Praktik Dokter',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: _textDark,
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Atur jam praktik, ruangan, kuota, dan status aktif dokter.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: _textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildStatCard(
+                        title: 'Total Jadwal',
+                        value: _isLoading ? '-' : '${_jadwalList.length}',
+                        icon: Icons.calendar_today_rounded,
+                        iconColor: _brandDark,
+                        iconBg: _activeBg,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildStatCard(
+                        title: 'Aktif',
+                        value: _isLoading ? '-' : '$_totalAktif',
+                        icon: Icons.check_circle_outline_rounded,
+                        iconColor: _success,
+                        iconBg: _successBg,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildStatCard(
+                        title: 'Cuti',
+                        value: _isLoading ? '-' : '$_totalCuti',
+                        icon: Icons.event_busy_rounded,
+                        iconColor: _warning,
+                        iconBg: _warningBg,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         ],
@@ -481,13 +528,15 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
     required String title,
     required String value,
     required IconData icon,
+    required Color iconColor,
+    required Color iconBg,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
       decoration: BoxDecoration(
-        color: const Color(0x2EFFFFFF),
+        color: _surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0x38FFFFFF)),
+        border: Border.all(color: _border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -495,7 +544,15 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
         children: [
           Row(
             children: [
-              Icon(icon, color: Colors.white, size: 15),
+              Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  color: iconBg,
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                child: Icon(icon, color: iconColor, size: 14),
+              ),
               const SizedBox(width: 6),
               Flexible(
                 child: FittedBox(
@@ -504,9 +561,9 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
                   child: Text(
                     value,
                     style: const TextStyle(
-                      fontSize: 18,
+                      fontSize: 17,
                       fontWeight: FontWeight.w800,
-                      color: Colors.white,
+                      color: _textDark,
                       height: 1.1,
                     ),
                   ),
@@ -514,7 +571,7 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
               ),
             ],
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 5),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -522,8 +579,8 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
               title,
               style: const TextStyle(
                 fontSize: 10.5,
-                fontWeight: FontWeight.w500,
-                color: Color(0xE8FFFFFF),
+                fontWeight: FontWeight.w600,
+                color: _textMuted,
               ),
             ),
           ),
@@ -539,44 +596,39 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
       textInputAction: TextInputAction.search,
       style: const TextStyle(fontSize: 13.5, color: _textDark),
       decoration: InputDecoration(
-        hintText: 'Cari dokter atau poli...',
+        hintText: 'Cari nama dokter, spesialisasi, poli, atau ruangan...',
         hintStyle: const TextStyle(color: _textMuted, fontSize: 13.5),
-        isDense: true,
         prefixIcon: const Icon(
           Icons.search_rounded,
           color: _brandDark,
-          size: 20,
-        ),
-        prefixIconConstraints: const BoxConstraints(
-          minWidth: 40,
-          minHeight: 38,
+          size: 21,
         ),
         suffixIcon: _searchQuery.isEmpty
             ? null
             : IconButton(
-          onPressed: () {
-            _searchController.clear();
-            setState(() => _searchQuery = '');
-          },
-          tooltip: 'Hapus pencarian',
-          icon: const Icon(
-            Icons.close_rounded,
-            color: _textMuted,
-            size: 18,
-          ),
-        ),
+                onPressed: () {
+                  _searchController.clear();
+                  setState(() => _searchQuery = '');
+                },
+                tooltip: 'Hapus pencarian',
+                icon: const Icon(
+                  Icons.close_rounded,
+                  color: _textMuted,
+                  size: 18,
+                ),
+              ),
         filled: true,
         fillColor: Colors.white,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 10,
+          horizontal: 14,
+          vertical: 12,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: _border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: _brand, width: 1.5),
         ),
       ),
@@ -603,9 +655,9 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
             ),
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 5),
         SizedBox(
-          height: 34,
+          height: 36,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -627,7 +679,7 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
                   fontWeight: FontWeight.w600,
                   color: isSelected ? Colors.white : _textDark,
                 ),
-                labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+                labelPadding: const EdgeInsets.symmetric(horizontal: 4),
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 visualDensity: VisualDensity.compact,
                 shape: RoundedRectangleBorder(
@@ -637,6 +689,47 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
             },
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _buildListHeader({required int total, required int shown}) {
+    return Row(
+      children: [
+        const Text(
+          'Daftar Jadwal',
+          style: TextStyle(
+            fontSize: 15.5,
+            fontWeight: FontWeight.w700,
+            color: _textDark,
+          ),
+        ),
+        const Spacer(),
+        if (_hasActiveFilter)
+          InkWell(
+            onTap: _resetFilters,
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              child: Text(
+                'Reset ($shown/$total)',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: _brandDark,
+                ),
+              ),
+            ),
+          )
+        else
+          Text(
+            'Total $total jadwal',
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: _textMuted,
+            ),
+          ),
       ],
     );
   }
@@ -660,17 +753,26 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(13),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CircleAvatar(
-                  radius: 21,
-                  backgroundColor:
-                  item.aktif ? _activeBg : const Color(0xFFECEFF1),
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: item.aktif ? _activeBg : const Color(0xFFECEFF1),
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(
+                      color: item.aktif
+                          ? const Color(0xFFBCE3DC)
+                          : const Color(0xFFD6DCE0),
+                    ),
+                  ),
+                  alignment: Alignment.center,
                   child: Text(
                     _getInitials(item.namaDokter),
                     style: TextStyle(
@@ -680,7 +782,7 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 11),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -693,7 +795,7 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
                           color: _textDark,
                         ),
                       ),
-                      const SizedBox(height: 1),
+                      const SizedBox(height: 1.5),
                       Text(
                         item.spesialisasi,
                         style: const TextStyle(
@@ -705,19 +807,34 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
-                          vertical: 2,
+                          vertical: 2.5,
                         ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFEBF6F4),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: Text(
-                          item.poli,
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            color: _brandDark,
-                          ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.medical_services_outlined,
+                              size: 12,
+                              color: _brandDark,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                item.poli,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: _brandDark,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -783,34 +900,37 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
                   ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 11),
             Wrap(
               spacing: 6,
               runSpacing: 6,
               children: [
                 _buildInfoPill(
                   icon: Icons.calendar_month_rounded,
+                  iconColor: _brandDark,
                   text: '${item.hari} • ${item.jamMulai}–${item.jamSelesai}',
                 ),
                 _buildInfoPill(
                   icon: Icons.meeting_room_outlined,
+                  iconColor: const Color(0xFF1E88E5),
                   text: item.ruangan,
                 ),
                 _buildInfoPill(
-                  icon: Icons.groups_rounded,
+                  icon: Icons.groups_outlined,
+                  iconColor: _warning,
                   text: 'Kuota ${item.kuota}',
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 11),
             const Divider(height: 1, color: _border),
-            const SizedBox(height: 6),
+            const SizedBox(height: 7),
             Row(
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 9,
-                    vertical: 3,
+                    vertical: 3.5,
                   ),
                   decoration: BoxDecoration(
                     color: statusBg,
@@ -823,7 +943,7 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
                         item.aktif
                             ? Icons.check_circle_rounded
                             : Icons.pause_circle_rounded,
-                        size: 13,
+                        size: 13.5,
                         color: statusColor,
                       ),
                       const SizedBox(width: 4),
@@ -854,14 +974,14 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
                     value: item.aktif,
                     onChanged: isBusy ? null : (_) => _toggleStatus(item.id),
                     thumbColor:
-                    WidgetStateProperty.resolveWith<Color>((states) {
+                        WidgetStateProperty.resolveWith<Color>((states) {
                       if (states.contains(WidgetState.selected)) {
                         return _brandDark;
                       }
                       return const Color(0xFF7A8E8C);
                     }),
                     trackColor:
-                    WidgetStateProperty.resolveWith<Color>((states) {
+                        WidgetStateProperty.resolveWith<Color>((states) {
                       if (states.contains(WidgetState.selected)) {
                         return const Color(0x5542A99D);
                       }
@@ -878,9 +998,13 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
     );
   }
 
-  Widget _buildInfoPill({required IconData icon, required String text}) {
+  Widget _buildInfoPill({
+    required IconData icon,
+    required Color iconColor,
+    required String text,
+  }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 8.5, vertical: 5),
       decoration: BoxDecoration(
         color: _surface,
         borderRadius: BorderRadius.circular(9),
@@ -889,14 +1013,51 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: _brandDark),
-          const SizedBox(width: 4),
+          Icon(icon, size: 13.5, color: iconColor),
+          const SizedBox(width: 4.5),
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: _textDark,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLoadingState() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 38, horizontal: 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _border),
+      ),
+      child: const Column(
+        children: [
+          SizedBox(
+            width: 28,
+            height: 28,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.8,
+              color: _brand,
+            ),
+          ),
+          SizedBox(height: 14),
           Text(
-            text,
-            style: const TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: _textDark,
+            'Memuat jadwal dokter...',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: _textMuted,
             ),
           ),
         ],
@@ -905,107 +1066,145 @@ class _JadwalDokterPageState extends State<JadwalDokterPage> {
   }
 
   Widget _buildErrorState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const CircleAvatar(
-              radius: 32,
-              backgroundColor: _dangerBg,
-              child: Icon(
-                Icons.cloud_off_rounded,
-                size: 30,
-                color: _danger,
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFF3C68F)),
+      ),
+      child: Column(
+        children: [
+          const CircleAvatar(
+            radius: 26,
+            backgroundColor: _dangerBg,
+            child: Icon(
+              Icons.cloud_off_rounded,
+              size: 26,
+              color: _danger,
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Gagal Memuat Jadwal Dokter',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: _textDark,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            _errorMessage ?? 'Periksa API key dan koneksi internet.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 12,
+              color: _textMuted,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 14),
+          FilledButton.icon(
+            onPressed: () => _loadData(),
+            style: FilledButton.styleFrom(
+              backgroundColor: _brandDark,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
               ),
             ),
-            const SizedBox(height: 12),
-            const Text(
-              'Gagal memuat data dari Supabase',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 15.5,
-                fontWeight: FontWeight.w700,
-                color: _textDark,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              _errorMessage ?? 'Periksa API key dan koneksi internet.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12.5, color: _textMuted),
-            ),
-            const SizedBox(height: 14),
-            FilledButton.icon(
-              onPressed: () => _loadData(),
-              style: FilledButton.styleFrom(
-                backgroundColor: _brandDark,
-                foregroundColor: Colors.white,
-              ),
-              icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('Coba Lagi'),
-            ),
-          ],
-        ),
+            icon: const Icon(Icons.refresh_rounded, size: 18),
+            label: const Text('Coba Lagi'),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildEmptyState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const CircleAvatar(
-              radius: 32,
-              backgroundColor: _activeBg,
-              child: Icon(
-                Icons.event_busy_rounded,
-                size: 30,
-                color: _brandDark,
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _border),
+      ),
+      child: Column(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Image.asset(
+              'assets/images/empty_state_klinik.jpg',
+              width: 165,
+              height: 165,
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) {
+                return Container(
+                  width: 110,
+                  height: 110,
+                  decoration: BoxDecoration(
+                    color: _activeBg,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Icon(
+                    Icons.event_busy_rounded,
+                    size: 48,
+                    color: _brandDark,
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            _hasActiveFilter
+                ? 'Jadwal Tidak Ditemukan'
+                : 'Belum Ada Jadwal Dokter',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 15.5,
+              fontWeight: FontWeight.w700,
+              color: _textDark,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            _hasActiveFilter
+                ? 'Coba ubah kata kunci pencarian atau filter hari dan poli.'
+                : 'Tambahkan jadwal praktik dokter baru untuk mulai mengatur layanan.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 12.5,
+              color: _textMuted,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: _hasActiveFilter ? _resetFilters : () => _openForm(),
+            style: FilledButton.styleFrom(
+              backgroundColor: _brandDark,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
               ),
             ),
-            const SizedBox(height: 12),
-            const Text(
-              'Jadwal tidak ditemukan',
-              style: TextStyle(
-                fontSize: 15.5,
-                fontWeight: FontWeight.w700,
-                color: _textDark,
-              ),
+            icon: Icon(
+              _hasActiveFilter
+                  ? Icons.filter_alt_off_rounded
+                  : Icons.add_rounded,
+              size: 18,
             ),
-            const SizedBox(height: 6),
-            const Text(
-              'Ubah kata kunci pencarian atau filter, atau tambahkan jadwal dokter baru.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, color: _textMuted),
+            label: Text(
+              _hasActiveFilter ? 'Reset Filter' : 'Tambah Jadwal',
+              style: const TextStyle(fontWeight: FontWeight.w700),
             ),
-            const SizedBox(height: 14),
-            if (_hasActiveFilter)
-              OutlinedButton.icon(
-                onPressed: _resetFilters,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: _brandDark,
-                  side: const BorderSide(color: _brand),
-                ),
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Reset Filter'),
-              )
-            else
-              FilledButton.icon(
-                onPressed: () => _openForm(),
-                style: FilledButton.styleFrom(
-                  backgroundColor: _brandDark,
-                  foregroundColor: Colors.white,
-                ),
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Tambah Jadwal'),
-              ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -1031,9 +1230,10 @@ class _JadwalFormSheet extends StatefulWidget {
 class _JadwalFormSheetState extends State<_JadwalFormSheet> {
   static const _brand = Color(0xFF42A99D);
   static const _brandDark = Color(0xFF237A70);
-  static const _border = Color(0xFFDDE7E6);
-  static const _textDark = Color(0xFF243836);
-  static const _textMuted = Color(0xFF5A716E);
+  static const _border = Color(0xFFDDEEEB);
+  static const _activeBg = Color(0xFFDDF3F0);
+  static const _textDark = Color(0xFF1F3633);
+  static const _textMuted = Color(0xFF5D7673);
   static const _danger = Color(0xFFC62828);
   static const _dangerBg = Color(0xFFFFEBEE);
 
@@ -1171,7 +1371,7 @@ class _JadwalFormSheetState extends State<_JadwalFormSheet> {
       prefixIcon: Icon(icon, color: _brandDark, size: 20),
       isDense: true,
       filled: true,
-      fillColor: const Color(0xFFF6F9F9),
+      fillColor: const Color(0xFFF7FCFB),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: _border),
@@ -1232,6 +1432,22 @@ class _JadwalFormSheetState extends State<_JadwalFormSheet> {
                     const SizedBox(height: 14),
                     Row(
                       children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: _activeBg,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            isEdit
+                                ? Icons.edit_calendar_rounded
+                                : Icons.event_available_rounded,
+                            color: _brandDark,
+                            size: 19,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             isEdit
@@ -1246,9 +1462,9 @@ class _JadwalFormSheetState extends State<_JadwalFormSheet> {
                         ),
                         IconButton(
                           onPressed:
-                          _isSaving ? null : () => Navigator.pop(context),
+                              _isSaving ? null : () => Navigator.pop(context),
                           icon:
-                          const Icon(Icons.close_rounded, color: _textMuted),
+                              const Icon(Icons.close_rounded, color: _textMuted),
                         ),
                       ],
                     ),
@@ -1283,9 +1499,9 @@ class _JadwalFormSheetState extends State<_JadwalFormSheet> {
                       ),
                       textCapitalization: TextCapitalization.words,
                       validator: (value) =>
-                      (value == null || value.trim().isEmpty)
-                          ? 'Nama dokter wajib diisi.'
-                          : null,
+                          (value == null || value.trim().isEmpty)
+                              ? 'Nama dokter wajib diisi.'
+                              : null,
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
@@ -1297,9 +1513,9 @@ class _JadwalFormSheetState extends State<_JadwalFormSheet> {
                       ),
                       textCapitalization: TextCapitalization.words,
                       validator: (value) =>
-                      (value == null || value.trim().isEmpty)
-                          ? 'Spesialisasi wajib diisi.'
-                          : null,
+                          (value == null || value.trim().isEmpty)
+                              ? 'Spesialisasi wajib diisi.'
+                              : null,
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
@@ -1315,10 +1531,10 @@ class _JadwalFormSheetState extends State<_JadwalFormSheet> {
                       onChanged: _isSaving
                           ? null
                           : (value) {
-                        if (value != null) {
-                          setState(() => _selectedPoli = value);
-                        }
-                      },
+                              if (value != null) {
+                                setState(() => _selectedPoli = value);
+                              }
+                            },
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
@@ -1334,10 +1550,10 @@ class _JadwalFormSheetState extends State<_JadwalFormSheet> {
                       onChanged: _isSaving
                           ? null
                           : (value) {
-                        if (value != null) {
-                          setState(() => _selectedHari = value);
-                        }
-                      },
+                              if (value != null) {
+                                setState(() => _selectedHari = value);
+                              }
+                            },
                     ),
                     const SizedBox(height: 12),
                     Row(
@@ -1346,8 +1562,9 @@ class _JadwalFormSheetState extends State<_JadwalFormSheet> {
                           child: _buildTimeButton(
                             label: 'Jam Mulai',
                             time: _jamMulai,
-                            onTap:
-                            _isSaving ? null : () => _pickTime(isStart: true),
+                            onTap: _isSaving
+                                ? null
+                                : () => _pickTime(isStart: true),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -1382,9 +1599,9 @@ class _JadwalFormSheetState extends State<_JadwalFormSheet> {
                               Icons.meeting_room_outlined,
                             ),
                             validator: (value) =>
-                            (value == null || value.trim().isEmpty)
-                                ? 'Wajib diisi.'
-                                : null,
+                                (value == null || value.trim().isEmpty)
+                                    ? 'Wajib diisi.'
+                                    : null,
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -1416,7 +1633,7 @@ class _JadwalFormSheetState extends State<_JadwalFormSheet> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF6F9F9),
+                        color: const Color(0xFFF7FCFB),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: _border),
                       ),
@@ -1435,18 +1652,18 @@ class _JadwalFormSheetState extends State<_JadwalFormSheet> {
                               ? 'Jadwal dibuka untuk pendaftaran'
                               : 'Dokter sedang cuti / jadwal tutup',
                           style:
-                          const TextStyle(fontSize: 12, color: _textMuted),
+                              const TextStyle(fontSize: 12, color: _textMuted),
                         ),
                         value: _aktif,
                         thumbColor:
-                        WidgetStateProperty.resolveWith<Color>((states) {
+                            WidgetStateProperty.resolveWith<Color>((states) {
                           if (states.contains(WidgetState.selected)) {
                             return _brandDark;
                           }
                           return const Color(0xFF7A8E8C);
                         }),
                         trackColor:
-                        WidgetStateProperty.resolveWith<Color>((states) {
+                            WidgetStateProperty.resolveWith<Color>((states) {
                           if (states.contains(WidgetState.selected)) {
                             return const Color(0x5542A99D);
                           }
@@ -1470,13 +1687,13 @@ class _JadwalFormSheetState extends State<_JadwalFormSheet> {
                       ),
                       icon: _isSaving
                           ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
                           : const Icon(Icons.save_rounded),
                       label: Text(
                         _isSaving

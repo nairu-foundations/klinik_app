@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'beranda.dart';
 
 class LayananPage extends StatelessWidget {
   const LayananPage({Key? key}) : super(key: key);
@@ -7,11 +8,27 @@ class LayananPage extends StatelessWidget {
   final Color warnaGelap = const Color(0xFF42A99D);
   final Color warnaBackground = const Color(0xFFF7FCFB);
 
+  void _handleBack(BuildContext context) {
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    } else {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const Beranda()),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: warnaBackground,
       appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Kembali',
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () => _handleBack(context),
+        ),
         title: const Text(
           'Layanan & Kontak',
           style: TextStyle(
