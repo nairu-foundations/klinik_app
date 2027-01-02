@@ -47,3 +47,6 @@ ios/Flutter/flutter_export_environment.sh
 # Symbolication / obfuscation
 app.*.symbols
 app.*.map.json
+
+# Android NDK/CMake cache
+android/app/.cxx/
